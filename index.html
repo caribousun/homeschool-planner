@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Homeschool Planner</title>
+<meta name="description" content="Plan the week, keep the records: learner profiles, a weekly lesson grid, attendance, grades, and a portfolio — all on your device.">
+<meta name="theme-color" content="#1d5c44">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- Inline SVG icon set (Lucide-style stroke icons, currentColor) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-bookmark-logo" viewBox="0 0 48 48">
+      <path d="M24 13.2C21.3 10.6 17.6 9.4 12.6 9.8v25.4c5-.4 8.7.8 11.4 3.4 2.7-2.6 6.4-3.8 11.4-3.4V9.8c-5-.4-8.7.8-11.4 3.4z" fill="currentColor" stroke="none"/>
+      <path d="M24 13.2v25.4" fill="none" stroke="#123c2d" stroke-width="1.6"/>
+      <path d="M14.8 39.6Q24 43.8 33.2 39.6" fill="none" stroke="#d9a45b" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="24" cy="5.4" r="2.4" fill="#d9a45b" stroke="none"/>
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24">
+      <path d="M12 6.2C10 4.7 7.4 4.2 4 4.2v14.1c3.4 0 6 .5 8 2 2-1.5 4.6-2 8-2V4.2c-3.4 0-6 .5-8 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M12 6.2v14.1" stroke="currentColor" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="i-users" viewBox="0 0 24 24">
+      <circle cx="9" cy="8" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M3.4 19.6c.7-3 2.9-4.6 5.6-4.6s4.9 1.6 5.6 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M15.6 5.2a3.4 3.4 0 0 1 0 5.9M17.9 15.3c1.5.8 2.4 2.2 2.8 4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M3.5 9.8h17M8 2.8V6M16 2.8V6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M7.5 13.4h3M13.5 13.4h3M7.5 16.8h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-calcheck" viewBox="0 0 24 24">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M3.5 9.8h17M8 2.8V6M16 2.8V6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M8.8 15.2l2.1 2.1 4-4.3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-award" viewBox="0 0 24 24">
+      <circle cx="12" cy="9" r="5.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <path d="M12 6.4l.9 1.8 2 .3-1.45 1.4.35 2L12 10.9l-1.8 1-.35-2L8.4 8.5l2-.3z" fill="currentColor" stroke="none"/>
+      <path d="M8.8 13.6L7 21l5-2.6L17 21l-1.8-7.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24">
+      <path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v8.5a1.5 1.5 0 0 1-1.5 1.5H5a1.5 1.5 0 0 1-1.5-1.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-list" viewBox="0 0 24 24">
+      <path d="M3.8 6.2l1.3 1.3 2.2-2.4M3.8 12.2l1.3 1.3 2.2-2.4M3.8 18.2l1.3 1.3 2.2-2.4M11 6.5h9.2M11 12.5h9.2M11 18.5h9.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24">
+      <path d="M12 3l7.5 2.8v5.4c0 4.6-3.1 7.9-7.5 9.8-4.4-1.9-7.5-5.2-7.5-9.8V5.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M8.8 11.8l2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M12 8.6v6.8M8.6 12h6.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    </symbol>
+  </defs>
+</svg>
+
+<header class="app-header">
+  <svg class="mark" aria-hidden="true"><use href="#i-bookmark-logo"/></svg>
+  <h1>Homeschool Planner</h1>
+  <p>Plan the week gently, keep the records that matter — for every learner in your home.</p>
+  <div class="rule"></div>
+</header>
+
+<nav class="jump-nav" aria-label="Jump to a section">
+  <a href="#sec-students">Students</a>
+  <a href="#sec-plan">Weekly Plan</a>
+  <a href="#sec-attendance">Attendance</a>
+  <a href="#sec-grades">Grades</a>
+  <a href="#sec-records">Records</a>
+  <a href="#sec-requirements">Requirements</a>
+</nav>
+
+<main id="editor">
+
+  <section class="card" id="sec-family" aria-labelledby="h-family">
+    <div class="card-head">
+      <span class="icon-badge"><svg aria-hidden="true"><use href="#i-book"/></svg></span>
+      <h2 id="h-family">Our Homeschool</h2>
+    </div>
+    <p class="hint">Your family or learning group, and the school year you are planning in.</p>
+    <div class="grid-2">
+      <label class="field"><span>Family / learning group</span>
+        <input type="text" data-bind="family.name" placeholder="e.g. The Alvarez Family"></label>
+      <label class="field"><span>School year</span>
+        <input type="text" data-bind="family.year" placeholder="e.g. 2026–27"></label>
+    </div>
+  </section>
+
+  <section class="card" id="sec-students" aria-labelledby="h-students">
+    <div class="card-head">
+      <span class="icon-badge"><svg aria-hidden="true"><use href="#i-users"/></svg></span>
+      <h2 id="h-students">Students</h2>
+    </div>
+    <p class="hint">A starting snapshot for each learner, to revisit each term. Record strategies that help; skip anything sensitive you do not need to keep.</p>
+    <div id="list-students"></div>
+    <button type="button" class="btn-add" id="btn-add-student">+ Add a student</button>
+  </section>
+
+  <section class="card" id="sec-plan" aria-labelledby="h-plan">
+    <div class="card-head">
+      <span class="icon-badge"><svg aria-hidden="true"><use href="#i-calendar"/></svg></span>
+      <h2 id="h-plan">Weekly Lesson Plan</h2>
+    </div>
+    <p class="hint">One week at a time, per learner. Type right into the grid — it saves as you go.</p>
+    <div class="student-tabs" id="tabs-plan" role="tablist" aria-label="Choose a student for the weekly plan"></div>
+    <div class="week-nav">
+      <div class="week-label" id="plan-week-label">Week of &hellip;</div>
+      <div class="week-btns">
+        <button type="button" class="btn-step" id="btn-prev-week">&larr; Prev week</button>
+        <button type="button" class="btn-step" id="btn-this-week">This week</button>
+        <button type="button" class="btn-step" id="btn-next-week">Next week &rarr;</button>
+      </div>
+    </div>
+    <div id="plan-wrap"></div>
+    <div class="subjects-box">
+      <h3>Subjects</h3>
+      <div id="subject-chips" class="chips"></div>
+      <div class="check-add">
+        <input type="text" id="in-new-subject" placeholder="Add a subject…" aria-label="Add a subject">
+        <button type="button" id="btn-add-subject">Add</button>
+      </div>
+    </div>
+    <label class="field" style="margin-top:14px"><span>Materials to gather / progress to remember</span>
+      <textarea class="autogrow" id="plan-note" placeholder="Library books to pick up, the experiment that worked, what to repeat next week…"></textarea></label>
+  </section>
+
+  <section class="card" id="sec-attendance" aria-labelledby="h-attendance">
+    <div class="card-head">
+      <span class="icon-badge"><svg aria-hidden="true"><use href="#i-calcheck"/></svg></span>
+      <h2 id="h-attendance">Attendance</h2>
+    </div>
+    <p class="hint">Tap a day to mark it: <b>P</b> present (full day) &rarr; <b>H</b> half day &rarr; <b>A</b> absent &rarr; tap again to clear.</p>
+    <div class="student-tabs" id="tabs-attendance" role="tablist" aria-label="Choose a student for attendance"></div>
+    <div class="week-nav">
+      <div class="week-label" id="att-month-label">Month</div>
+      <div class="week-btns">
+        <button type="button" class="btn-step" id="btn-prev-month">&larr; Prev</button>
+        <button type="button" class="btn-step" id="btn-this-month">This month</button>
+        <button type="button" class="btn-step" id="btn-next-month">Next &rarr;</button>
+      </div>
+    </div>
+    <div id="att-wrap"></div>
+    <div id="att-totals" class="totals"></div>
+  </section>
+
+  <section class="card" id="sec-grades" aria-labelledby="h-grades">
+    <div class="card-head">
+      <span class="icon-badge"><svg aria-hidden="true"><use href="#i-award"/></svg></span>
+      <h2 id="h-grades">Grades &amp; Progress</h2>
+    </div>
+    <p class="hint">Assignments and scores per learner, with a simple average for each subject.</p>
+    <div class="student-tabs" id="tabs-grades" role="tablist" aria-label="Choose a student for grades"></div>
+    <div id="grade-averages" class="totals"></div>
+    <div id="list-grades"></div>
+    <button type="button" class="btn-add" id="btn-add-grade">+ Add an assignment</button>
+  </section>
+
+  <section class="card" id="sec-records" aria-labelledby="h-records">
+    <div class="card-head">
+      <span class="icon-badge"><svg aria-hidden="true"><use href="#i-folder"/></svg></span>
+      <h2 id="h-records">Records &amp; Portfolio</h2>
+    </div>
+    <p class="hint">Choose the work worth keeping, and record where it is filed — the small records, kept as you go.</p>
+    <h3 class="sub-head">Portfolio &amp; work samples</h3>
+    <div id="list-portfolio"></div>
+    <button type="button" class="btn-add" id="btn-add-portfolio">+ Add a portfolio entry</button>
+    <h3 class="sub-head">Reading log</h3>
+    <p class="hint" style="margin-left:0">Finished books, works in progress, and what stayed with the learner.</p>
+    <div id="list-books"></div>
+    <button type="button" class="btn-add" id="btn-add-book">+ Add a book</button>
+    <label class="field" style="margin-top:6px"><span>Records notes</span>
+      <textarea class="autogrow" data-bind="recordsNotes" style="min-height:100px" placeholder="Outings, assessments, milestones, anything that belongs in the record…"></textarea></label>
+  </section>
+
+  <section class="card" id="sec-requirements" aria-labelledby="h-requirements">
+    <div class="card-head">
+      <span class="icon-badge"><svg aria-hidden="true"><use href="#i-list"/></svg></span>
+      <h2 id="h-requirements">Our State Requirements</h2>
+    </div>
+    <p class="hint"><strong>Your own checklist — not legal advice.</strong> These are generic starter reminders. Homeschool rules differ by state and change over time; check your state&rsquo;s current requirements and keep this list matched to them.</p>
+    <div id="req-list"></div>
+  </section>
+
+  <div class="actions">
+    <button type="button" class="btn-primary" id="btn-print-plan">Print Weekly Plan</button>
+    <button type="button" class="btn-primary alt" id="btn-print-records">Print Records Summary</button>
+    <div class="pair">
+      <button type="button" class="btn-ghost" id="btn-backup">Download backup</button>
+      <button type="button" class="btn-ghost" id="btn-restore">Restore from backup</button>
+    </div>
+    <p class="backup-note"><strong>Private backup file</strong> — it holds your family&rsquo;s records. Keep it somewhere private. To share information, use a printed sheet instead.</p>
+    <button type="button" class="btn-ghost" id="btn-sample">Load sample family</button>
+    <button type="button" class="btn-clear-link" id="btn-clear">Clear everything&hellip;</button>
+  </div>
+  <div id="save-warning" class="save-warning" role="alert" hidden>
+    <strong>Warning:</strong> your last change could not be saved on this device — its storage is full or unavailable. Download a backup now so your records are not lost when this page closes.
+  </div>
+  <p class="saved-note" id="saved-note" role="status">Saved on this device &#10003;</p>
+
+  <div class="privacy">
+    <svg aria-hidden="true"><use href="#i-shield"/></svg>
+    <div>
+      <strong>Your privacy is protected.</strong>
+      <p>Everything you type here is saved only on this device, in this browser. Nothing is sent anywhere, there are no accounts, and there is no tracking. This planner is a general recordkeeping tool, not proof of local compliance — your state&rsquo;s rules are the ones that count.</p>
+    </div>
+  </div>
+</main>
+
+<footer class="app-footer">Homeschool Planner <span class="heart">&#10084;</span> Plan gently. Keep what matters.</footer>
+
+<input type="file" id="file-restore" accept=".json,application/json" hidden>
+
+<div id="print-plan" aria-hidden="true"></div>
+<div id="print-records" aria-hidden="true"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
