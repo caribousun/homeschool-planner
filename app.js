@@ -212,6 +212,32 @@
   function activeSubjects() {
     return data.subjects.filter(function (s) { return !s.archived; });
   }
+
+  /* ---------- subject cues (APP-QA-V1 Check 2) ----------
+     Each subject gets a designed cue in the weekly grid: a color
+     chip with an inline SVG glyph, matched by name. Matching is
+     ordered — "Language Arts" must win over plain "language",
+     "Art & Music" over music. Everything is inline (symbols in
+     index.html); no external assets, no fonts, offline-safe. */
+  var SUBJECT_CUES = [
+    { re: /language arts/i, icon: 'i-subj-language', color: '#6d28d9' },
+    { re: /math|algebra|geometry|arithmetic|calculus/i, icon: 'i-subj-math', color: '#2b6cb0' },
+    { re: /science|biology|chemistry|physics|nature/i, icon: 'i-subj-science', color: '#0e7c86' },
+    { re: /histor|social studies|geograph|civics/i, icon: 'i-subj-history', color: '#9c4221' },
+    { re: /reading|literature|phonics|book club/i, icon: 'i-subj-reading', color: '#a86e14' },
+    { re: /writing|composition|handwriting|spelling|grammar|journal/i, icon: 'i-subj-writing', color: '#4f46e5' },
+    { re: /art|drawing|painting|craft/i, icon: 'i-subj-art', color: '#b83280' },
+    { re: /music|piano|choir|violin|guitar/i, icon: 'i-subj-music', color: '#805ad5' },
+    { re: /\bpe\b|physical|life skills|health|sports?\b/i, icon: 'i-subj-pe', color: '#c05621' },
+    { re: /language|spanish|french|german|latin|mandarin/i, icon: 'i-subj-language', color: '#6d28d9' }
+  ];
+  var SUBJECT_CUE_FALLBACK = { icon: 'i-subj-other', color: '#5f7263' };
+  function subjectCue(name) {
+    for (var i = 0; i < SUBJECT_CUES.length; i++) {
+      if (SUBJECT_CUES[i].re.test(name || '')) return SUBJECT_CUES[i];
+    }
+    return SUBJECT_CUE_FALLBACK;
+  }
   function subjectByName(name) {
     var want = (name || '').trim().toLowerCase();
     if (!want) return null;
@@ -273,6 +299,11 @@
       b.addEventListener('click', function () {
         activeStudentId = s.id;
         renderAll();
+        /* renderAll rebuilds the tab lists; hand focus to the
+           newly selected tab in THIS list instead of dropping it
+           to BODY (APP-QA-V1 Check 4). */
+        var nb = box.querySelector('.tab[aria-selected="true"]');
+        if (nb) nb.focus({ preventScroll: true });
       });
       box.appendChild(b);
     });
@@ -281,6 +312,19 @@
     renderTabs('tabs-plan');
     renderTabs('tabs-attendance');
     renderTabs('tabs-grades');
+  }
+
+  /* The active student is named in words at the top of each
+     section (APP-QA-V1 Check 1) — a selected tab alone was too
+     easy to miss, and work landed under the wrong child. */
+  function setForLine(id, verb) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    var st = activeStudent();
+    el.textContent = st
+      ? verb + ': ' + (st.name || 'Unnamed student') + (st.grade ? ' \u00b7 ' + st.grade : '')
+      : '';
+    el.hidden = !st;
   }
 
   function noStudentHTML(what) {
@@ -297,6 +341,8 @@
   ];
 
   function renderStudents() {
+    var qs = document.getElementById('quick-start');
+    if (qs) qs.hidden = data.students.length > 0;
     var box = document.getElementById('list-students');
     box.innerHTML = '';
     if (!data.students.length) {
@@ -329,6 +375,9 @@
           autoGrow(input);
           title.textContent = 'Learner ' + (idx + 1) + (s.name ? ' — ' + s.name : '');
           renderAllTabs();
+          setForLine('for-plan', 'Planning for');
+          setForLine('for-attendance', 'Attendance for');
+          setForLine('for-grades', 'Grades for');
         });
         label.appendChild(span);
         label.appendChild(input);
@@ -352,15 +401,29 @@
     });
   }
 
-  document.getElementById('btn-add-student').addEventListener('click', function () {
+  /* Adding a student (APP-QA-V1 Check 1): only the VERY FIRST
+     student becomes active automatically — there is nothing else
+     to show yet. Every later add leaves the active student exactly
+     as it was: silently switching made parents file plans,
+     attendance, and grades under the wrong child. The new row is
+     focused so it can be named right away, wherever they are. */
+  function addStudent() {
     var s = { id: uid('stu'), name: '', grade: '', interests: '', goals: '', notes: '' };
+    var isFirst = data.students.length === 0;
     data.students.push(s);
-    activeStudentId = s.id;
+    if (isFirst) activeStudentId = s.id;
     save();
     renderAll();
-    var last = document.querySelector('#list-students .row-item:last-child textarea');
-    if (last) last.focus();
-  });
+    var rows = document.querySelectorAll('#list-students .row-item');
+    var lastRow = rows[rows.length - 1];
+    var last = lastRow && lastRow.querySelector('textarea');
+    if (last) {
+      last.focus();
+      last.scrollIntoView({ block: 'center' });
+    }
+  }
+  document.getElementById('btn-add-student').addEventListener('click', addStudent);
+  document.getElementById('btn-add-student-top').addEventListener('click', addStudent);
 
   /* ---------- weekly lesson plan ---------- */
   function planKey(studentId, subjectId, dayIdx) {
@@ -369,6 +432,9 @@
   function planNoteKey(studentId) {
     return studentId + '|' + dayKey(viewMonday);
   }
+
+  var planFadeSync = null;
+  window.addEventListener('resize', function () { if (planFadeSync) planFadeSync(); });
 
   function renderPlan() {
     var label = document.getElementById('plan-week-label');
@@ -380,6 +446,7 @@
 
     var wrap = document.getElementById('plan-wrap');
     var st = activeStudent();
+    setForLine('for-plan', 'Planning for');
     var note = document.getElementById('plan-note');
     if (!st) {
       wrap.innerHTML = noStudentHTML('plan the week');
@@ -406,7 +473,11 @@
     }
     out += '</tr></thead><tbody>';
     activeSubjects().forEach(function (sub) {
-      out += '<tr><th class="subj">' + esc(sub.name) + '</th>';
+      var cue = subjectCue(sub.name);
+      out += '<tr><th class="subj" style="--cue:' + cue.color + '">' +
+        '<span class="subj-cue" style="color:' + cue.color + ';background:' + cue.color + '1f">' +
+        '<svg aria-hidden="true"><use href="#' + cue.icon + '"/></svg></span>' +
+        '<span class="subj-name">' + esc(sub.name) + '</span></th>';
       for (var c = 0; c < 5; c++) {
         out += '<td><textarea class="autogrow" rows="1" data-plan="' + esc(planKey(st.id, sub.id, c)) + '" aria-label="' + esc(sub.name + ' ' + DAYS[c]) + '">' +
           esc(data.planCells[planKey(st.id, sub.id, c)] || '') + '</textarea></td>';
@@ -416,6 +487,22 @@
     out += '</tbody></table></div></div>' +
       '<p class="scroll-hint" aria-hidden="true">Swipe the grid sideways for Thu&ndash;Fri &rarr;</p>';
     wrap.innerHTML = out;
+    /* Scroll-cue honesty (APP-QA-V1 Check 6): the right-edge fade
+       and the swipe hint appear ONLY while the grid actually
+       overflows, and the fade lifts at the scrolled end. */
+    var scroller = wrap.querySelector('.plan-scroll');
+    var scrollWrap = wrap.querySelector('.plan-scroll-wrap');
+    planFadeSync = function () {
+      if (!scroller || !scrollWrap || !scroller.isConnected) return;
+      var can = scroller.scrollWidth > scroller.clientWidth + 1;
+      var atEnd = !can || scroller.scrollLeft >= scroller.scrollWidth - scroller.clientWidth - 1;
+      scrollWrap.classList.toggle('can-scroll', can);
+      scrollWrap.classList.toggle('at-end', atEnd);
+      wrap.classList.toggle('grid-fits', !can || atEnd);
+    };
+    if (scroller) scroller.addEventListener('scroll', planFadeSync, { passive: true });
+    planFadeSync();
+    setTimeout(planFadeSync, 60);
     wrap.querySelectorAll('[data-plan]').forEach(function (ta) {
       ta.addEventListener('input', function () {
         data.planCells[ta.getAttribute('data-plan')] = ta.value;
@@ -567,6 +654,7 @@
     var wrap = document.getElementById('att-wrap');
     var totals = document.getElementById('att-totals');
     var st = activeStudent();
+    setForLine('for-attendance', 'Attendance for');
     if (!st) {
       wrap.innerHTML = noStudentHTML('mark attendance');
       totals.innerHTML = '';
@@ -598,6 +686,13 @@
         if (next) days[dk] = next; else delete days[dk];
         save();
         renderAttendance();
+        /* The re-render replaced the button; return focus to the
+           same day cell so a keyboard user can keep cycling marks
+           instead of being dropped to BODY after one mark
+           (APP-QA-V1 Check 4). Applies to mouse activation too —
+           switch-device and screen-reader users rely on it. */
+        var nb = wrap.querySelector('[data-att="' + dk + '"]');
+        if (nb) nb.focus({ preventScroll: true });
       });
     });
 
@@ -627,6 +722,7 @@
     var avgBox = document.getElementById('grade-averages');
     box.innerHTML = '';
     var st = activeStudent();
+    setForLine('for-grades', 'Grades for');
     if (!st) {
       box.innerHTML = noStudentHTML('record grades');
       avgBox.innerHTML = '';

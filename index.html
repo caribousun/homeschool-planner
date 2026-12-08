@@ -60,6 +60,54 @@
       <circle cx="12" cy="12" r="8.4" fill="none" stroke="currentColor" stroke-width="1.6"/>
       <path d="M12 8.6v6.8M8.6 12h6.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
     </symbol>
+    <!-- Subject glyphs for the weekly grid (APP-QA-V1 Check 2):
+         small designed cues so a subject row is scannable at a
+         glance. Inline symbols only — no external assets. -->
+    <symbol id="i-subj-math" viewBox="0 0 24 24">
+      <path d="M5 12h14" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+      <circle cx="12" cy="6.4" r="1.5" fill="currentColor" stroke="none"/>
+      <circle cx="12" cy="17.6" r="1.5" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-subj-reading" viewBox="0 0 24 24">
+      <path d="M12 6.2C10 4.7 7.4 4.2 4 4.2v14.1c3.4 0 6 .5 8 2 2-1.5 4.6-2 8-2V4.2c-3.4 0-6 .5-8 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M12 6.2v14.1" stroke="currentColor" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="i-subj-writing" viewBox="0 0 24 24">
+      <path d="M4.5 19.5l1.1-4.2L16.8 4.1a2.05 2.05 0 0 1 2.9 0l.2.2a2.05 2.05 0 0 1 0 2.9L8.7 18.4l-4.2 1.1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M14.8 6.1l2.9 2.9" stroke="currentColor" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="i-subj-science" viewBox="0 0 24 24">
+      <path d="M10 3h4M10.6 3v5.1L5.7 17a2.1 2.1 0 0 0 1.9 3.1h8.8A2.1 2.1 0 0 0 18.3 17L13.4 8.1V3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M8.2 14.6h7.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      <circle cx="11" cy="17.4" r="0.6" fill="currentColor" stroke="none"/>
+      <circle cx="13.6" cy="16.4" r="0.6" fill="currentColor" stroke="none"/>
+    </symbol>
+    <symbol id="i-subj-history" viewBox="0 0 24 24">
+      <path d="M3.5 9.8L12 4l8.5 5.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M5.5 11v7M9.8 11v7M14.2 11v7M18.5 11v7M3.8 20.2h16.4M3.8 18h16.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-subj-art" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="8.6" cy="9.6" r="1.25" fill="currentColor" stroke="none"/>
+      <circle cx="12.2" cy="7.9" r="1.25" fill="currentColor" stroke="none"/>
+      <circle cx="15.9" cy="10.2" r="1.25" fill="currentColor" stroke="none"/>
+      <path d="M12.2 20.4c-1.2.2-2-.6-2-1.6 0-1.1.9-1.8 2-1.8h1.5a4.6 4.6 0 0 0 3.3-1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-subj-music" viewBox="0 0 24 24">
+      <path d="M9.5 18.6V6.2L19 4v12.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <circle cx="6.9" cy="18.6" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+      <circle cx="16.4" cy="16.4" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    </symbol>
+    <symbol id="i-subj-pe" viewBox="0 0 24 24">
+      <path d="M6.8 7.2v9.6M17.2 7.2v9.6M3.8 9.8v4.4M20.2 9.8v4.4M6.8 12h10.4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-subj-language" viewBox="0 0 24 24">
+      <path d="M4 6A1.8 1.8 0 0 1 5.8 4.2h12.4A1.8 1.8 0 0 1 20 6v7.4a1.8 1.8 0 0 1-1.8 1.8h-6.1L7.4 19.4v-4.2H5.8A1.8 1.8 0 0 1 4 13.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+      <path d="M8.2 9.7h7.6M8.2 12.4h4.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="i-subj-other" viewBox="0 0 24 24">
+      <path d="M12 4.2l2.2 4.7 5.1.6-3.8 3.5 1 5-4.5-2.5-4.5 2.5 1-5L4.7 9.5l5.1-.6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </symbol>
   </defs>
 </svg>
 
@@ -80,6 +128,15 @@
 </nav>
 
 <main id="editor">
+
+  <!-- First-run quick start (APP-QA-V1 Check 1): on a clean phone
+       profile the Students card sits below the family form, so the
+       primary action needs a prominent home inside the first
+       viewport. Shown only while there are no students yet. -->
+  <div class="quick-start" id="quick-start" hidden>
+    <p><strong>Start here:</strong> add your first learner, then plan the week.</p>
+    <button type="button" class="btn-add" id="btn-add-student-top">+ Add a student</button>
+  </div>
 
   <section class="card" id="sec-family" aria-labelledby="h-family">
     <div class="card-head">
@@ -112,6 +169,7 @@
     </div>
     <p class="hint">One week at a time, per learner. Type right into the grid — it saves as you go.</p>
     <div class="student-tabs" id="tabs-plan" role="tablist" aria-label="Choose a student for the weekly plan"></div>
+    <p class="planning-for" id="for-plan" hidden></p>
     <div class="week-nav">
       <div class="week-label" id="plan-week-label">Week of &hellip;</div>
       <div class="week-btns">
@@ -141,6 +199,7 @@
     </div>
     <p class="hint">Tap a day to mark it: <b>P</b> present (full day) &rarr; <b>H</b> half day &rarr; <b>A</b> absent &rarr; tap again to clear.</p>
     <div class="student-tabs" id="tabs-attendance" role="tablist" aria-label="Choose a student for attendance"></div>
+    <p class="planning-for" id="for-attendance" hidden></p>
     <div class="week-nav">
       <div class="week-label" id="att-month-label">Month</div>
       <div class="week-btns">
@@ -160,6 +219,7 @@
     </div>
     <p class="hint">Assignments and scores per learner, with a simple average for each subject.</p>
     <div class="student-tabs" id="tabs-grades" role="tablist" aria-label="Choose a student for grades"></div>
+    <p class="planning-for" id="for-grades" hidden></p>
     <div id="grade-averages" class="totals"></div>
     <div id="list-grades"></div>
     <button type="button" class="btn-add" id="btn-add-grade">+ Add an assignment</button>

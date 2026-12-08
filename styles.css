@@ -91,14 +91,23 @@ header.app-header .rule {
 .jump-nav::-webkit-scrollbar { display: none; }
 .jump-nav a {
   flex: 0 0 auto;
+  display: inline-flex; align-items: center;
+  min-height: 44px; /* APP-QA-V1 Check 5: touch target */
   color: var(--green-deep); text-decoration: none;
   font-size: 0.86rem; font-weight: 650;
   padding: 7px 13px; border-radius: 999px;
   background: var(--green-soft);
   transition: background 0.2s var(--ease);
 }
-.jump-nav a:hover, .jump-nav a:focus-visible { background: #cfe3d4; outline: none; }
-section.card { scroll-margin-top: 66px; }
+.jump-nav a:hover { background: #cfe3d4; }
+/* A real outline, not a ~1.1:1 tint shift — the nav links are the
+   keyboard user's main shortcut (APP-QA-V1 Check 4). */
+.jump-nav a:focus-visible {
+  background: #cfe3d4;
+  outline: 3px solid var(--green);
+  outline-offset: 2px;
+}
+section.card { scroll-margin-top: 78px; }
 
 /* ---------- Layout & cards ---------- */
 main { max-width: 780px; margin: 0 auto; padding: 22px 14px 44px; }
@@ -130,6 +139,27 @@ section.card .hint { margin: 2px 0 14px 58px; color: var(--ink-soft); font-size:
 @media (max-width: 560px) { section.card .hint { margin-left: 0; } }
 .sub-head { margin: 18px 0 6px; font-size: 1.05rem; color: var(--green-deep); }
 .sub-head:first-of-type { margin-top: 4px; }
+
+/* First-run quick start (APP-QA-V1 Check 1): lives at the top of
+   main so the primary action is inside the first phone viewport
+   on a clean profile; hidden once a student exists. */
+.quick-start {
+  background: linear-gradient(150deg, var(--green-soft), #d8e9dc);
+  border: 1.5px solid rgba(29, 92, 68, 0.35);
+  border-radius: var(--radius);
+  padding: 16px 18px 6px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow-card);
+}
+.quick-start p { margin: 0 0 12px; color: var(--green-deep); font-size: 1.02rem; }
+@media (min-width: 1100px) { .quick-start { grid-column: 1 / -1; } }
+
+/* "Planning for: <name>" — the active student in words
+   (APP-QA-V1 Check 1). */
+.planning-for {
+  margin: 0 0 12px;
+  font-size: 1.02rem; font-weight: 750; color: var(--green-deep);
+}
 
 /* ---------- Fields ---------- */
 label.field { display: block; margin-bottom: 15px; }
@@ -207,20 +237,25 @@ input:focus, textarea:focus, select:focus {
 /* ---------- Lesson plan grid ---------- */
 .plan-scroll-wrap { position: relative; }
 .plan-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
-/* Right-edge fade: a permanent soft cue that the grid continues
-   sideways on narrow screens (HS visual QA Moderate 2). It sits on
-   the wrapper, above the scrolled table, and never takes clicks. */
+/* Right-edge fade: a soft cue that the grid continues sideways.
+   It renders ONLY while the grid actually overflows and lifts at
+   the scrolled end (APP-QA-V1 Check 6 — previously it washed out
+   the Friday column on desktop, where nothing could scroll).
+   app.js toggles .can-scroll / .at-end on the wrapper. */
 .plan-scroll-wrap::after {
   content: ""; position: absolute; top: 1px; right: 1px; bottom: 1px; width: 38px;
   pointer-events: none; border-radius: 0 13px 13px 0;
   background: linear-gradient(90deg, rgba(255, 253, 247, 0), rgba(255, 253, 247, 0.94));
+  opacity: 0; transition: opacity 0.25s var(--ease);
 }
+.plan-scroll-wrap.can-scroll:not(.at-end)::after { opacity: 1; }
 .scroll-hint { display: none; }
 @media (max-width: 700px) {
   .scroll-hint {
     display: block; margin: 8px 2px 0;
     font-size: 0.88rem; font-weight: 650; color: var(--ink-soft); text-align: right;
   }
+  #plan-wrap.grid-fits .scroll-hint { display: none; }
 }
 table.plan-grid { border-collapse: collapse; width: 100%; min-width: 680px; background: var(--paper); }
 table.plan-grid th, table.plan-grid td {
@@ -237,8 +272,22 @@ table.plan-grid thead th small { display: block; font-weight: 600; color: var(--
 table.plan-grid th.subj {
   background: var(--green-mist); color: var(--green-deep);
   font-size: 0.9rem; font-weight: 700; text-align: left;
-  width: 118px; padding: 9px 8px;
+  width: 132px; padding: 9px 8px;
+  /* The subject column sticks on horizontal scroll so row labels
+     survive the swipe to Thu–Fri (APP-QA-V1 Check 6), and carries
+     the subject's color as a left accent (Check 2). */
+  position: sticky; left: 0; z-index: 2;
+  box-shadow: inset 4px 0 0 var(--cue, var(--green)), 8px 0 10px -8px rgba(18, 60, 45, 0.35);
 }
+table.plan-grid thead th.subj { background: var(--green-soft); z-index: 3; box-shadow: none; }
+/* Subject cue chip (APP-QA-V1 Check 2): per-subject color +
+   glyph, inline in the row header. */
+.subj-cue {
+  display: inline-grid; place-items: center;
+  width: 27px; height: 27px; border-radius: 9px;
+  vertical-align: -8px; margin-right: 7px;
+}
+.subj-cue svg { width: 17px; height: 17px; }
 table.plan-grid td textarea {
   min-height: 52px; border: none; background: transparent; padding: 7px;
   font-size: 0.94rem; border-radius: 8px;
@@ -254,14 +303,23 @@ table.plan-grid td textarea:focus { background: #fff; box-shadow: 0 0 0 2px rgba
 .chip {
   display: inline-flex; align-items: center; gap: 7px;
   background: var(--green-soft); color: var(--green-deep);
-  padding: 6px 8px 6px 13px; border-radius: 999px; font-size: 0.9rem; font-weight: 650;
+  padding: 3px 3px 3px 13px; border-radius: 999px; font-size: 0.9rem; font-weight: 650;
 }
+/* 44×44 hit area (APP-QA-V1 Check 5): the × was 26×26 — the
+   smallest target in the app on a destructive-adjacent action.
+   The button is 44px; the visible disc stays 26px via ::before. */
 .chip button {
-  min-height: 26px; width: 26px; padding: 0; border-radius: 50%;
-  background: rgba(29, 92, 68, 0.12); color: var(--green-deep);
+  position: relative;
+  min-height: 44px; width: 44px; padding: 0; border-radius: 50%;
+  background: transparent; color: var(--green-deep);
   font-size: 0.95rem; line-height: 1; font-weight: 700;
 }
-.chip button:hover { background: var(--warn-soft); color: var(--warn); }
+.chip button::before {
+  content: ""; position: absolute; inset: 9px; border-radius: 50%;
+  background: rgba(29, 92, 68, 0.12);
+}
+.chip button:hover { background: transparent; color: var(--warn); }
+.chip button:hover::before { background: var(--warn-soft); }
 /* Archived subjects (HS-QA-02): muted dashed chips; lessons and
    identity are preserved, and Restore brings the subject back. */
 .chip.archived {
@@ -269,9 +327,12 @@ table.plan-grid td textarea:focus { background: #fff; box-shadow: 0 0 0 2px rgba
   border: 1.5px dashed rgba(29, 92, 68, 0.4); font-weight: 600;
 }
 .chip button.btn-restore {
-  width: auto; border-radius: 999px; padding: 3px 11px;
-  font-size: 0.8rem; min-height: 26px;
+  width: auto; border-radius: 999px; padding: 3px 14px;
+  font-size: 0.8rem; min-height: 44px;
+  background: rgba(29, 92, 68, 0.12);
 }
+.chip button.btn-restore::before { display: none; }
+.chip button.btn-restore:hover { background: var(--green-soft); color: var(--green-deep); }
 .chip button.btn-restore:hover { background: var(--green-soft); color: var(--green-deep); }
 .check-add { display: flex; gap: 9px; margin: 6px 0 4px; }
 .check-add input { flex: 1; }
@@ -282,8 +343,12 @@ table.plan-grid td textarea:focus { background: #fff; box-shadow: 0 0 0 2px rgba
 }
 
 /* ---------- Attendance month grid ---------- */
+/* Day cells never go below 44px wide (APP-QA-V1 Check 5 — they
+   measured 42px @390 and 31px @320); below that the month grid
+   scrolls inside its own frame instead of shrinking cells. */
+#att-wrap { overflow-x: auto; padding-bottom: 2px; }
 .att-grid {
-  display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px;
+  display: grid; grid-template-columns: repeat(7, minmax(44px, 1fr)); gap: 5px;
 }
 .att-grid .dow {
   text-align: center; font-size: 0.78rem; font-weight: 750;
