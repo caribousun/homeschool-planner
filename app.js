@@ -34,7 +34,7 @@
     return {
       family: { name: '', year: '' },
       students: [],        // { id, name, grade, interests, goals, notes }
-      subjects: STARTER_SUBJECTS.map(function (n) { return { id: uid('sub'), name: n }; }),
+      subjects: STARTER_SUBJECTS.map(function (n) { return { id: uid('sub'), name: n, archived: false }; }), // { id, name, archived } — ids are stable for life; removal ARCHIVES, never deletes (HS-QA-02)
       planCells: {},       // 'studentId|YYYY-MM-DD|subjectId|dayIdx' -> text
       planNotes: {},       // 'studentId|YYYY-MM-DD' -> text
       attendance: {},      // studentId -> { 'YYYY-MM-DD': 'P'|'H'|'A' }
@@ -64,11 +64,16 @@
                  interests: str(s.interests), goals: str(s.goals), notes: str(s.notes) };
       });
     }
-    if (Array.isArray(parsed.subjects) && parsed.subjects.length) {
+    /* Subjects: an ARRAY in the record is authoritative at any
+       length — including empty. A saved record with zero subjects
+       is a real state (everything archived or a custom setup), not
+       a missing group: only a record with NO subjects array at all
+       falls back to the factory starters (HS-QA-02). The archived
+       flag is preserved so archived subjects keep their identity. */
+    if (Array.isArray(parsed.subjects)) {
       base.subjects = parsed.subjects.filter(isPlainObj).map(function (s) {
-        return { id: str(s.id) || uid('sub'), name: str(s.name) };
+        return { id: str(s.id) || uid('sub'), name: str(s.name), archived: s.archived === true };
       }).filter(function (s) { return s.name; });
-      if (!base.subjects.length) base.subjects = emptyData().subjects;
     }
     if (isPlainObj(parsed.planCells)) {
       Object.keys(parsed.planCells).forEach(function (k) {
@@ -196,6 +201,36 @@
       if (data.students[i].id === id) return data.students[i].name || 'Unnamed student';
     }
     return 'Former student';
+  }
+
+  /* ---------- subject lifecycle (HS-QA-02) ----------
+     Subjects are never deleted. Removing one ARCHIVES it: the
+     entry (and its stable id) stays in the record, its existing
+     lesson cells stay printable for their weeks, and adding a
+     subject with the same name again restores the archived entry
+     with its ORIGINAL id — no orphaned lessons, no duplicate ids. */
+  function activeSubjects() {
+    return data.subjects.filter(function (s) { return !s.archived; });
+  }
+  function subjectByName(name) {
+    var want = (name || '').trim().toLowerCase();
+    if (!want) return null;
+    for (var i = 0; i < data.subjects.length; i++) {
+      if ((data.subjects[i].name || '').trim().toLowerCase() === want) return data.subjects[i];
+    }
+    return null;
+  }
+  /* The factory subject list is exactly the starters, in order,
+     none archived. ANY deviation — a custom subject added, a
+     starter archived or missing, a reorder — means the user has
+     built a setup of their own (used by the sample-load guard). */
+  function subjectsDifferFromFactory(subjects) {
+    var list = subjects || [];
+    if (list.length !== STARTER_SUBJECTS.length) return true;
+    for (var i = 0; i < STARTER_SUBJECTS.length; i++) {
+      if (!list[i] || list[i].name !== STARTER_SUBJECTS[i] || list[i].archived) return true;
+    }
+    return false;
   }
 
   /* ---------- scalar bindings (family + records notes) ---------- */
@@ -357,12 +392,20 @@
     note.value = data.planNotes[planNoteKey(st.id)] || '';
     setTimeout(function () { autoGrow(note); }, 0);
 
+    if (!activeSubjects().length) {
+      wrap.innerHTML = '<div class="empty-state"><svg aria-hidden="true"><use href="#i-plus"/></svg><p>No subjects in the list right now. Add a subject below — or restore an archived one — to plan this week.</p></div>';
+      renderSubjects();
+      /* The print sheet must already reflect the archiving —
+         archived lessons still print (HS-QA-02). */
+      buildPrintSheets();
+      return;
+    }
     var out = '<div class="plan-scroll-wrap"><div class="plan-scroll"><table class="plan-grid"><thead><tr><th class="subj">Subject</th>';
     for (var d = 0; d < 5; d++) {
       out += '<th>' + DAYS[d] + '<small>' + esc(fmtDay(addDays(viewMonday, d))) + '</small></th>';
     }
     out += '</tr></thead><tbody>';
-    data.subjects.forEach(function (sub) {
+    activeSubjects().forEach(function (sub) {
       out += '<tr><th class="subj">' + esc(sub.name) + '</th>';
       for (var c = 0; c < 5; c++) {
         out += '<td><textarea class="autogrow" rows="1" data-plan="' + esc(planKey(st.id, sub.id, c)) + '" aria-label="' + esc(sub.name + ' ' + DAYS[c]) + '">' +
@@ -381,6 +424,11 @@
       });
       setTimeout(function () { autoGrow(ta); }, 0);
     });
+    /* Keep the print sheets in step with the visible week and the
+       subject lifecycle — week navigation and archive/restore land
+       here without a full renderAll, and the plan sheet is
+       week-specific (HS-QA-02). */
+    buildPrintSheets();
     renderSubjects();
   }
 
@@ -401,20 +449,34 @@
     box.innerHTML = '';
     data.subjects.forEach(function (sub) {
       var chip = document.createElement('span');
-      chip.className = 'chip';
+      chip.className = 'chip' + (sub.archived ? ' archived' : '');
       var name = document.createElement('span');
-      name.textContent = sub.name;
-      var rm = document.createElement('button');
-      rm.type = 'button';
-      rm.textContent = '\u00d7';
-      rm.setAttribute('aria-label', 'Remove subject ' + sub.name);
-      rm.addEventListener('click', function () {
-        data.subjects = data.subjects.filter(function (x) { return x.id !== sub.id; });
-        save();
-        renderPlan();
-      });
+      name.textContent = sub.name + (sub.archived ? ' (archived)' : '');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      if (sub.archived) {
+        btn.className = 'btn-restore';
+        btn.textContent = 'Restore';
+        btn.setAttribute('aria-label', 'Restore subject ' + sub.name);
+        btn.addEventListener('click', function () {
+          sub.archived = false;
+          save();
+          renderPlan();
+        });
+      } else {
+        btn.textContent = '\u00d7';
+        btn.setAttribute('aria-label', 'Archive subject ' + sub.name);
+        btn.setAttribute('title', 'Archive — past lessons stay in your records and printouts');
+        btn.addEventListener('click', function () {
+          /* Archive, never delete: the subject keeps its id and
+             its lesson history (HS-QA-02). */
+          sub.archived = true;
+          save();
+          renderPlan();
+        });
+      }
       chip.appendChild(name);
-      chip.appendChild(rm);
+      chip.appendChild(btn);
       box.appendChild(chip);
     });
   }
@@ -422,7 +484,15 @@
     var inp = document.getElementById('in-new-subject');
     var name = inp.value.trim();
     if (!name) return;
-    data.subjects.push({ id: uid('sub'), name: name });
+    var existing = subjectByName(name);
+    if (existing) {
+      /* Same name as an archived subject: restore THAT entry with
+         its original id, so its past lessons reconnect. Same name
+         as an active subject: no duplicate — ids stay unique. */
+      if (existing.archived) existing.archived = false;
+    } else {
+      data.subjects.push({ id: uid('sub'), name: name, archived: false });
+    }
     inp.value = '';
     save();
     renderPlan();
@@ -646,7 +716,7 @@
       document.body.appendChild(dl);
     }
     document.getElementById('subject-names').innerHTML =
-      data.subjects.map(function (s) { return '<option value="' + esc(s.name) + '">'; }).join('');
+      activeSubjects().map(function (s) { return '<option value="' + esc(s.name) + '">'; }).join('');
   }
   function renderGradeAveragesOnly() {
     // Cheap refresh of the averages strip without rebuilding inputs
@@ -879,6 +949,11 @@
     if ((d.recordsNotes || '').trim()) return true;
     if (Object.keys(d.reqChecks || {}).some(function (k) { return d.reqChecks[k]; })) return true;
     if ((d.reqCustom || []).length) return true;
+    /* A subject list the user has shaped themselves — a custom
+       subject added, a starter archived or dropped — is content
+       too: loading the sample must ask before replacing a
+       custom-subject-only setup (HS-QA-02). */
+    if (subjectsDifferFromFactory(d.subjects)) return true;
     return false;
   }
 
@@ -993,8 +1068,14 @@
       return isPlainObj(s) && typeof s.id === 'string' &&
         ['name', 'grade', 'interests', 'goals', 'notes'].every(function (k) { return typeof s[k] === 'string'; });
     })) return false;
-    if (!Array.isArray(d.subjects) || !d.subjects.length || !d.subjects.every(function (s) {
-      return isPlainObj(s) && typeof s.id === 'string' && typeof s.name === 'string';
+    /* Subjects may legitimately be an EMPTY list (every subject
+       archived away is still entries; a fully emptied list is a
+       valid saved state too) — length is not part of validity.
+       Each entry needs a string id and name; the archived flag,
+       when present, must be a boolean (HS-QA-02). */
+    if (!Array.isArray(d.subjects) || !d.subjects.every(function (s) {
+      return isPlainObj(s) && typeof s.id === 'string' && typeof s.name === 'string' &&
+        (s.archived === undefined || typeof s.archived === 'boolean');
     })) return false;
     var strMap = function (m) {
       return isPlainObj(m) && Object.keys(m).every(function (k) { return typeof m[k] === 'string'; });
@@ -1130,8 +1211,13 @@
     var wk = dayKey(viewMonday);
     var inner = '<p class="bigline">' + esc(st.name || 'Student') + (st.grade ? ' &middot; ' + esc(st.grade) : '') +
       ' &middot; Week of ' + esc(fmtDay(viewMonday)) + ' – ' + esc(fmtDay(addDays(viewMonday, 4))) + '</p>';
+    /* Rows come from the FULL subject list, archived included:
+       archiving never deletes, so an archived subject's lessons
+       for this week still print — labeled as archived — instead
+       of vanishing (HS-QA-02). The filter below keeps the sheet
+       to subjects that actually hold lessons this week. */
     var rows = data.subjects.map(function (sub) {
-      var cells = [sub.name];
+      var cells = [sub.archived ? sub.name + ' (archived)' : sub.name];
       for (var c = 0; c < 5; c++) cells.push(data.planCells[st.id + '|' + wk + '|' + sub.id + '|' + c] || '');
       return cells;
     }).filter(function (r) {

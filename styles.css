@@ -262,6 +262,17 @@ table.plan-grid td textarea:focus { background: #fff; box-shadow: 0 0 0 2px rgba
   font-size: 0.95rem; line-height: 1; font-weight: 700;
 }
 .chip button:hover { background: var(--warn-soft); color: var(--warn); }
+/* Archived subjects (HS-QA-02): muted dashed chips; lessons and
+   identity are preserved, and Restore brings the subject back. */
+.chip.archived {
+  background: transparent; color: var(--ink-soft);
+  border: 1.5px dashed rgba(29, 92, 68, 0.4); font-weight: 600;
+}
+.chip button.btn-restore {
+  width: auto; border-radius: 999px; padding: 3px 11px;
+  font-size: 0.8rem; min-height: 26px;
+}
+.chip button.btn-restore:hover { background: var(--green-soft); color: var(--green-deep); }
 .check-add { display: flex; gap: 9px; margin: 6px 0 4px; }
 .check-add input { flex: 1; }
 .check-add button {
