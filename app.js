@@ -212,6 +212,9 @@
         var p = input.getAttribute('data-bind').split('.');
         if (p.length === 2) data[p[0]][p[1]] = input.value; else data[p[0]] = input.value;
         save();
+        /* The school-year label drives the attendance totals range;
+           refresh them as it is typed. */
+        if (path === 'family.year') renderAttendance();
         if (input.classList.contains('autogrow')) autoGrow(input);
       });
       if (input.classList.contains('autogrow')) setTimeout(function () { autoGrow(input); }, 0);
@@ -354,7 +357,7 @@
     note.value = data.planNotes[planNoteKey(st.id)] || '';
     setTimeout(function () { autoGrow(note); }, 0);
 
-    var out = '<div class="plan-scroll"><table class="plan-grid"><thead><tr><th class="subj">Subject</th>';
+    var out = '<div class="plan-scroll-wrap"><div class="plan-scroll"><table class="plan-grid"><thead><tr><th class="subj">Subject</th>';
     for (var d = 0; d < 5; d++) {
       out += '<th>' + DAYS[d] + '<small>' + esc(fmtDay(addDays(viewMonday, d))) + '</small></th>';
     }
@@ -367,7 +370,8 @@
       }
       out += '</tr>';
     });
-    out += '</tbody></table></div>';
+    out += '</tbody></table></div></div>' +
+      '<p class="scroll-hint" aria-hidden="true">Swipe the grid sideways for Thu&ndash;Fri &rarr;</p>';
     wrap.innerHTML = out;
     wrap.querySelectorAll('[data-plan]').forEach(function (ta) {
       ta.addEventListener('input', function () {
@@ -446,6 +450,45 @@
     return t;
   }
 
+  /* ---------- school-year range ----------
+     "Year" totals follow the CONFIGURED school year, never the
+     calendar year (Albert HS-QA on 24313a93: a 2026-27 summary was
+     dropping December entries because totals stopped at Dec 31).
+     Definition: school year "2026-27" runs Aug 1, 2026 through
+     Jul 31, 2027. The start year is the first 4-digit year in the
+     configured label; if the label has none, use the school year
+     containing today (Aug-Jul). The explicit range is shown
+     wherever totals appear — UI chip and printed summary alike. */
+  function fmtDayYear(d) {
+    return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+  function schoolYearRange() {
+    var m = /(\d{4})/.exec(data.family.year || '');
+    var startYear = m ? parseInt(m[1], 10) : NaN;
+    if (!(startYear >= 1900 && startYear <= 2100)) {
+      var n = new Date();
+      startYear = n.getMonth() >= 7 ? n.getFullYear() : n.getFullYear() - 1;
+    }
+    var start = new Date(startYear, 7, 1);      // Aug 1 of the start year
+    var end = new Date(startYear + 1, 6, 31);   // Jul 31 of the next year
+    var label = (data.family.year || '').trim() ||
+      (startYear + '\u2013' + String(startYear + 1).slice(2));
+    return { startKey: dayKey(start), endKey: dayKey(end), label: label,
+             text: fmtDayYear(start) + ' \u2013 ' + fmtDayYear(end) };
+  }
+  function attTotalsInRange(studentId, startKey, endKey) {
+    var days = data.attendance[studentId] || {};
+    var t = { p: 0, h: 0, a: 0 };
+    Object.keys(days).forEach(function (k) {
+      if (k < startKey || k > endKey) return; // 'YYYY-MM-DD' sorts chronologically
+      if (days[k] === 'P') t.p++;
+      else if (days[k] === 'H') t.h++;
+      else if (days[k] === 'A') t.a++;
+    });
+    t.schoolDays = t.p + t.h * 0.5;
+    return t;
+  }
+
   function renderAttendance() {
     var label = document.getElementById('att-month-label');
     var first = new Date(viewYear, viewMonth, 1);
@@ -489,10 +532,11 @@
     });
 
     var mt = attTotals(st.id, viewYear + '-' + pad2(viewMonth + 1));
-    var yt = attTotals(st.id, String(viewYear));
+    var sy = schoolYearRange();
+    var yt = attTotalsInRange(st.id, sy.startKey, sy.endKey);
     totals.innerHTML =
       '<span class="tot">This month: <b>' + mt.schoolDays + '</b> school days (' + mt.p + ' full, ' + mt.h + ' half, ' + mt.a + ' absent)</span>' +
-      '<span class="tot">' + viewYear + ' total: <b>' + yt.schoolDays + '</b> school days</span>';
+      '<span class="tot">School year ' + esc(sy.label) + ' (' + esc(sy.text) + '): <b>' + yt.schoolDays + '</b> school days</span>';
   }
   document.getElementById('btn-prev-month').addEventListener('click', function () {
     viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; } renderAttendance();
@@ -1108,12 +1152,18 @@
       out += psSec('Records', '<p class="empty">No students recorded yet.</p>');
       return out + psFoot();
     }
-    var year = String(new Date().getFullYear());
+    /* Attendance is totaled over the configured school year
+       (explicit range below); grades, portfolio, books, checklist,
+       and notes carry no dates, so their scope is labeled "all
+       entries" — the sheet states both scopes up front. */
+    var sy = schoolYearRange();
+    out += '<p class="ps-meta" style="margin: 0 0 5pt">Attendance totals cover the school year ' +
+      esc(sy.label) + ': ' + esc(sy.text) + '. Grades, portfolio, reading log, checklist, and notes include all entries on file.</p>';
     var attRows = data.students.map(function (s) {
-      var t = attTotals(s.id, year);
+      var t = attTotalsInRange(s.id, sy.startKey, sy.endKey);
       return [s.name || 'Unnamed', s.grade, String(t.p), String(t.h), String(t.a), String(t.schoolDays)];
     });
-    out += psSec('Attendance — ' + year + ' totals', table(['Student', 'Level', 'Full days', 'Half days', 'Absent', 'School days'], attRows));
+    out += psSec('Attendance — school year ' + sy.label + ' totals (' + sy.text + ')', table(['Student', 'Level', 'Full days', 'Half days', 'Absent', 'School days'], attRows));
 
     data.students.forEach(function (s) {
       var rows = gradeEntries(s.id).map(function (g) {
@@ -1121,15 +1171,15 @@
         var pct = isFinite(sc) && isFinite(mx) && mx > 0 ? (Math.round(sc / mx * 1000) / 10) + '%' : '';
         return [g.subject, g.title, g.score + (g.max ? ' / ' + g.max : ''), pct];
       });
-      if (rows.length) out += psSec('Grades — ' + (s.name || 'Student'), table(['Subject', 'Assignment', 'Score', 'Percent'], rows), 'flow');
+      if (rows.length) out += psSec('Grades — ' + (s.name || 'Student') + ' (all entries)', table(['Subject', 'Assignment', 'Score', 'Percent'], rows), 'flow');
     });
 
     if (data.portfolio.length) {
-      out += psSec('Portfolio & Work Samples', table(['Student', 'Item', 'Where filed'],
+      out += psSec('Portfolio & Work Samples (all entries)', table(['Student', 'Item', 'Where filed'],
         data.portfolio.map(function (p) { return [studentName(p.studentId), p.item, p.location]; })), 'flow');
     }
     if (data.books.length) {
-      out += psSec('Reading Log', table(['Student', 'Book', 'Status'],
+      out += psSec('Reading Log (all entries)', table(['Student', 'Book', 'Status'],
         data.books.map(function (b) { return [studentName(b.studentId), b.title, b.status]; })), 'flow');
     }
     var reqItems = REQ_STARTERS.map(function (text, i) { return { id: 'r-' + i, text: text }; })
@@ -1137,9 +1187,9 @@
     var reqInner = reqItems.map(function (it) {
       return kv(data.reqChecks[it.id] ? '\u2713 Done' : '\u2014 Open', it.text);
     }).join('');
-    out += psSec('Our Requirements Checklist (personal checklist, not legal advice)', reqInner || '<p class="empty">No items.</p>');
+    out += psSec('Our Requirements Checklist (personal checklist, not legal advice — all items)', reqInner || '<p class="empty">No items.</p>');
     if ((data.recordsNotes || '').trim()) {
-      out += psSec('Records Notes', '<p>' + esc(data.recordsNotes) + '</p>');
+      out += psSec('Records Notes (all entries)', '<p>' + esc(data.recordsNotes) + '</p>');
     }
     return out + psFoot();
   }

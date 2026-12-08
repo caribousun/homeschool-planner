@@ -7,7 +7,7 @@
    ever consults this app's own cache, never the origin-wide cache
    storage. */
 const CACHE_PREFIX = 'homeschool-planner-';
-const CACHE = 'homeschool-planner-v1';
+const CACHE = 'homeschool-planner-v2';
 const SHELL = [
   './',
   './index.html',

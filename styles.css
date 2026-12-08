@@ -205,8 +205,24 @@ input:focus, textarea:focus, select:focus {
 .btn-step:disabled { opacity: 0.45; cursor: default; }
 
 /* ---------- Lesson plan grid ---------- */
+.plan-scroll-wrap { position: relative; }
 .plan-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; }
-table.plan-grid { border-collapse: collapse; width: 100%; min-width: 600px; background: var(--paper); }
+/* Right-edge fade: a permanent soft cue that the grid continues
+   sideways on narrow screens (HS visual QA Moderate 2). It sits on
+   the wrapper, above the scrolled table, and never takes clicks. */
+.plan-scroll-wrap::after {
+  content: ""; position: absolute; top: 1px; right: 1px; bottom: 1px; width: 38px;
+  pointer-events: none; border-radius: 0 13px 13px 0;
+  background: linear-gradient(90deg, rgba(255, 253, 247, 0), rgba(255, 253, 247, 0.94));
+}
+.scroll-hint { display: none; }
+@media (max-width: 700px) {
+  .scroll-hint {
+    display: block; margin: 8px 2px 0;
+    font-size: 0.88rem; font-weight: 650; color: var(--ink-soft); text-align: right;
+  }
+}
+table.plan-grid { border-collapse: collapse; width: 100%; min-width: 680px; background: var(--paper); }
 table.plan-grid th, table.plan-grid td {
   border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
   padding: 6px; vertical-align: top;
@@ -226,6 +242,9 @@ table.plan-grid th.subj {
 table.plan-grid td textarea {
   min-height: 52px; border: none; background: transparent; padding: 7px;
   font-size: 0.94rem; border-radius: 8px;
+  /* Wrap at spaces; the 680px table min-width governs column width
+     so ordinary words fit whole instead of breaking mid-word. */
+  word-break: normal; overflow-wrap: break-word; hyphens: none;
 }
 table.plan-grid td textarea:focus { background: #fff; box-shadow: 0 0 0 2px rgba(29, 92, 68, 0.35); }
 
@@ -299,6 +318,10 @@ table.plan-grid td textarea:focus { background: #fff; box-shadow: 0 0 0 2px rgba
   accent-color: var(--green); flex: 0 0 auto; cursor: pointer;
 }
 .check-item span { flex: 1; }
+/* Every checked row gets the same tint (HS visual QA Minor 5: the
+   tint previously appeared on only one checked row — that was the
+   :hover background, not a done state). */
+.check-item.done { background: var(--green-soft); }
 .check-item.done span { color: var(--ink-soft); text-decoration: line-through; }
 .check-item .btn-mini-remove {
   background: var(--warn-soft); color: var(--warn); font-weight: 650;
@@ -324,6 +347,14 @@ table.plan-grid td textarea:focus { background: #fff; box-shadow: 0 0 0 2px rgba
 .row-item .grid .full { grid-column: 1 / -1; }
 @media (max-width: 560px) { .row-item .grid { grid-template-columns: 1fr; } }
 .row-item label.field { margin-bottom: 10px; }
+/* Grade rows: give the Assignment column more room and trim input
+   padding so a full sample title fits without the 6px internal
+   scroll seen on desktop (HS visual QA Minor 6). Scoped to >560px
+   so the phone single-column rule is untouched. */
+@media (min-width: 561px) {
+  #list-grades .row-item .grid { grid-template-columns: 1fr 1.35fr; }
+}
+#list-grades .row-item input { padding-left: 11px; padding-right: 11px; }
 .row-title {
   font-weight: 750; color: var(--green-deep); margin: 0 0 10px; font-size: 1rem;
 }
@@ -380,7 +411,11 @@ button:active { transform: scale(0.985); }
   box-shadow: 0 10px 22px -10px rgba(18, 60, 45, 0.55);
 }
 .btn-primary:hover { box-shadow: 0 14px 28px -10px rgba(18, 60, 45, 0.6); }
-.btn-primary.alt { background: linear-gradient(155deg, #c79a48, var(--gold-deep)); }
+/* Gold variant darkened for WCAG AA: white text measures 4.94:1 on
+   the bright stop #8f6a1f and 6.86:1 on the deep stop #75550f
+   (the previous #c79a48 bright stop measured 2.58:1 — HS visual QA
+   Major 1). Do not lighten without re-measuring every stop. */
+.btn-primary.alt { background: linear-gradient(155deg, #8f6a1f, #75550f); }
 .btn-ghost {
   background: #fff; color: var(--green-deep);
   border: 1.5px solid var(--green); font-weight: 650; width: 100%;
@@ -450,9 +485,12 @@ footer.app-footer .heart { color: var(--gold-deep); }
   }
   main > section.card { margin-bottom: 0; }
   /* Full-width rows: the planner itself and the closing blocks.
-     Family + Students pair up; Attendance + Grades pair up;
-     Records + Requirements pair up. */
+     Attendance + Grades pair up; Records + Requirements pair up.
+     Family takes a slim full-width bar and Students — by far the
+     tallest card — also runs full width: pairing it left a ~1,300px
+     void beside Family (HS visual QA Moderate 3). */
   #sec-plan { grid-column: 1 / -1; }
+  #sec-family, #sec-students { grid-column: 1 / -1; }
   .actions, .save-warning, .saved-note, .privacy {
     grid-column: 1 / -1;
     max-width: 780px; width: 100%;
